@@ -213,7 +213,7 @@ proc encodeListItem(node: JsonNode, depth: int,
             lines.add(prefix & "- " & encodedKey & ":")
           else:
             lines.add(prefix & "- " & encodedKey & ":")
-            encodeObject(v, depth + 1, opts, lines)
+            encodeObject(v, depth + 2, opts, lines)
         elif v.kind == JArray:
           # First field is an array
           if v.len == 0:
