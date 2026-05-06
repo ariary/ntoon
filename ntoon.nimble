@@ -11,3 +11,6 @@ requires "nim >= 2.0.0"
 # Tasks
 task test, "Run all tests":
   exec "nim r tests/test_strhelpers.nim"
+  exec "nim r tests/test_encoder.nim"
+  exec "nim r tests/test_decoder.nim"
+  exec "nim r tests/test_fixtures.nim"
