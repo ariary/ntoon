@@ -2,3 +2,4 @@ nimcache/
 bin/
 *.exe
 tests/nimcache/
+docs/superpowers/
