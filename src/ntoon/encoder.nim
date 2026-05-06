@@ -10,7 +10,8 @@ import types, strhelpers
 proc encodeObject(node: JsonNode, depth: int,
                   opts: EncodeOptions, lines: var seq[string])
 proc encodeArray(node: JsonNode, key: string, depth: int,
-                 opts: EncodeOptions, lines: var seq[string])
+                 opts: EncodeOptions, lines: var seq[string],
+                 hasKey: bool = false)
 proc encodeListItem(node: JsonNode, depth: int,
                     opts: EncodeOptions, lines: var seq[string])
 
@@ -95,19 +96,21 @@ proc encodeObject(node: JsonNode, depth: int,
         lines.add(prefix & encodedKey & ":")
         encodeObject(v, depth + 1, opts, lines)
     elif v.kind == JArray:
-      encodeArray(v, k, depth, opts, lines)
+      encodeArray(v, k, depth, opts, lines, hasKey = true)
 
 # ---------------------------------------------------------------------------
 # Array encoding (spec 9)
 # ---------------------------------------------------------------------------
 
 proc encodeArray(node: JsonNode, key: string, depth: int,
-                 opts: EncodeOptions, lines: var seq[string]) =
+                 opts: EncodeOptions, lines: var seq[string],
+                 hasKey: bool = false) =
   let prefix = indent(depth, opts)
 
   # Empty array
   if node.len == 0:
-    let header = formatHeader(0, key = key, delimiter = opts.delimiter)
+    let header = formatHeader(0, key = key, delimiter = opts.delimiter,
+                              hasKey = hasKey)
     lines.add(prefix & header)
     return
 
@@ -115,7 +118,7 @@ proc encodeArray(node: JsonNode, key: string, depth: int,
   let tabularFields = isTabular(node)
   if tabularFields.len > 0:
     let header = formatHeader(node.len, key = key, fields = tabularFields,
-                              delimiter = opts.delimiter)
+                              delimiter = opts.delimiter, hasKey = hasKey)
     lines.add(prefix & header)
     let rowPrefix = indent(depth + 1, opts)
     for elem in node:
@@ -127,14 +130,16 @@ proc encodeArray(node: JsonNode, key: string, depth: int,
 
   # Check for all-primitive inline (spec 9.1)
   if allPrimitive(node):
-    let header = formatHeader(node.len, key = key, delimiter = opts.delimiter)
+    let header = formatHeader(node.len, key = key, delimiter = opts.delimiter,
+                              hasKey = hasKey)
     let vals = encodeInlineArray(node, opts)
     lines.add(prefix & header & " " & vals)
     return
 
   # Check for arrays-of-arrays (spec 9.2)
   if isArrayOfArrays(node):
-    let header = formatHeader(node.len, key = key, delimiter = opts.delimiter)
+    let header = formatHeader(node.len, key = key, delimiter = opts.delimiter,
+                              hasKey = hasKey)
     lines.add(prefix & header)
     let itemPrefix = indent(depth + 1, opts)
     for elem in node:
@@ -154,7 +159,8 @@ proc encodeArray(node: JsonNode, key: string, depth: int,
     return
 
   # Mixed/non-uniform (spec 9.4)
-  let header = formatHeader(node.len, key = key, delimiter = opts.delimiter)
+  let header = formatHeader(node.len, key = key, delimiter = opts.delimiter,
+                            hasKey = hasKey)
   lines.add(prefix & header)
   for elem in node:
     encodeListItem(elem, depth + 1, opts, lines)
@@ -211,14 +217,16 @@ proc encodeListItem(node: JsonNode, depth: int,
         elif v.kind == JArray:
           # First field is an array
           if v.len == 0:
-            let header = formatHeader(0, key = k, delimiter = opts.delimiter)
+            let header = formatHeader(0, key = k, delimiter = opts.delimiter,
+                                      hasKey = true)
             lines.add(prefix & "- " & header)
           else:
             let tabFields = isTabular(v)
             if tabFields.len > 0:
               # Tabular first field: rows at depth+2, siblings at depth+1
               let header = formatHeader(v.len, key = k, fields = tabFields,
-                                        delimiter = opts.delimiter)
+                                        delimiter = opts.delimiter,
+                                        hasKey = true)
               lines.add(prefix & "- " & header)
               let rowPrefix = indent(depth + 2, opts)
               for elem in v:
@@ -229,13 +237,15 @@ proc encodeListItem(node: JsonNode, depth: int,
             elif allPrimitive(v):
               # Inline primitive array
               let header = formatHeader(v.len, key = k,
-                                        delimiter = opts.delimiter)
+                                        delimiter = opts.delimiter,
+                                        hasKey = true)
               let vals = encodeInlineArray(v, opts)
               lines.add(prefix & "- " & header & " " & vals)
             else:
               # Expanded non-primitive first field array
               let header = formatHeader(v.len, key = k,
-                                        delimiter = opts.delimiter)
+                                        delimiter = opts.delimiter,
+                                        hasKey = true)
               lines.add(prefix & "- " & header)
               for elem in v:
                 encodeListItem(elem, depth + 2, opts, lines)
@@ -252,7 +262,7 @@ proc encodeListItem(node: JsonNode, depth: int,
             lines.add(sibPrefix & encodedKey & ":")
             encodeObject(v, depth + 2, opts, lines)
         elif v.kind == JArray:
-          encodeArray(v, k, depth + 1, opts, lines)
+          encodeArray(v, k, depth + 1, opts, lines, hasKey = true)
 
 # ---------------------------------------------------------------------------
 # Public API
@@ -274,7 +284,7 @@ proc encode*(node: JsonNode, opts: EncodeOptions = defaultEncodeOptions()): stri
     if node.len == 0:
       return formatHeader(0, delimiter = opts.delimiter)
     var lines: seq[string] = @[]
-    encodeArray(node, "", 0, opts, lines)
+    encodeArray(node, "", 0, opts, lines, hasKey = false)
     return lines.join("\n")
 
   return ""

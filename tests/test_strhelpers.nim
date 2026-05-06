@@ -418,14 +418,14 @@ suite "formatHeader":
     check formatHeader(3) == "[3]:"
 
   test "with key":
-    check formatHeader(2, key = "items") == "items[2]:"
+    check formatHeader(2, key = "items", hasKey = true) == "items[2]:"
 
   test "with fields":
     check formatHeader(2, fields = @["name", "age"]) == "[2]{name,age}:"
 
   test "with key and fields":
-    check formatHeader(2, key = "users", fields = @["name", "age"]) ==
-      "users[2]{name,age}:"
+    check formatHeader(2, key = "users", fields = @["name", "age"],
+                       hasKey = true) == "users[2]{name,age}:"
 
   test "with pipe delimiter":
     check formatHeader(2, fields = @["name", "age"],
@@ -440,7 +440,8 @@ suite "formatHeader":
       "[2]{\"first name\",age}:"
 
   test "key needing quoting":
-    check formatHeader(1, key = "my items") == "\"my items\"[1]:"
+    check formatHeader(1, key = "my items", hasKey = true) ==
+      "\"my items\"[1]:"
 
   test "zero length":
     check formatHeader(0) == "[0]:"
@@ -450,4 +451,5 @@ suite "formatHeader":
 
   test "key with pipe delimiter and fields":
     check formatHeader(2, key = "data", fields = @["a", "b"],
-                       delimiter = delimPipe) == "data[2|]{a|b}:"
+                       delimiter = delimPipe, hasKey = true) ==
+      "data[2|]{a|b}:"

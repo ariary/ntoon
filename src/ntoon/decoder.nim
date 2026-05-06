@@ -66,6 +66,11 @@ proc parseLines(input: string, indentSize: int, strict: bool): seq[Line] =
       else:
         break
 
+    # Line is all whitespace -- treat as blank
+    if spaces >= raw.len:
+      result.add(Line(raw: raw, depth: 0, content: "", lineNum: i + 1))
+      continue
+
     if strict and indentSize > 0 and spaces mod indentSize != 0:
       raise toonError("Indentation " & $spaces &
         " is not a multiple of indent size " & $indentSize, i + 1)
@@ -78,6 +83,7 @@ type
   ArrayHeader = object
     success: bool
     key: string
+    hasKey: bool
     length: int
     delimiter: Delimiter
     fields: seq[string]
@@ -88,7 +94,9 @@ proc parseArrayHeader(content: string): ArrayHeader =
   var pos = 0
 
   var key = ""
+  var hasKey = false
   if pos < content.len and content[pos] == '"':
+    hasKey = true
     pos += 1
     var keyInner = ""
     while pos < content.len:
@@ -104,6 +112,7 @@ proc parseArrayHeader(content: string): ArrayHeader =
         pos += 1
     key = unescapeString(keyInner)
   elif pos < content.len and content[pos] != '[':
+    hasKey = true
     let bracketPos = content.find('[', pos)
     if bracketPos < 0:
       return
@@ -185,6 +194,7 @@ proc parseArrayHeader(content: string): ArrayHeader =
   result = ArrayHeader(
     success: true,
     key: key,
+    hasKey: hasKey,
     length: length,
     delimiter: delimiter,
     fields: fields,
@@ -374,6 +384,9 @@ proc decodeArrayImpl(lines: seq[Line], idx: var int, depth: int,
     var rowCount = 0
     while idx < lines.len:
       if lines[idx].content.len == 0:
+        # Blank line: if we already have enough rows, the array has ended
+        if rowCount >= header.length:
+          break
         if opts.strict:
           raise toonError("Blank line inside array", lines[idx].lineNum)
         idx += 1
@@ -433,6 +446,9 @@ proc decodeListItemsImpl(lines: seq[Line], idx: var int, depth: int,
 
   while idx < lines.len:
     if lines[idx].content.len == 0:
+      # Blank line: if we already have enough items, the array has ended
+      if itemCount >= header.length:
+        break
       if opts.strict:
         raise toonError("Blank line inside array", lines[idx].lineNum)
       idx += 1
@@ -461,7 +477,7 @@ proc decodeListItemsImpl(lines: seq[Line], idx: var int, depth: int,
     if innerHeader.success:
       idx += 1
 
-      if innerHeader.key.len > 0:
+      if innerHeader.hasKey:
         # Object item with array as first field (spec 10)
         var obj = newJObject()
         let firstArr = decodeArrayFirstFieldImpl(lines, idx, depth, innerHeader, opts)
@@ -608,7 +624,7 @@ proc decode*(input: string, opts: DecodeOptions = defaultDecodeOptions()): JsonN
   # Root array header (starts with '[' at depth 0)
   if firstDepth == 0:
     let header = parseArrayHeader(firstContent)
-    if header.success and header.key.len == 0:
+    if header.success and not header.hasKey:
       var idx = firstIdx + 1
       return decodeArrayImpl(lines, idx, 0, header, opts)
 

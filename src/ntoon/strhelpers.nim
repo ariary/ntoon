@@ -327,17 +327,18 @@ proc parsePrimitiveToken*(token: string): JsonNode =
 # ---------------------------------------------------------------------------
 
 proc formatHeader*(length: int, key: string = "", fields: seq[string] = @[],
-                   delimiter: Delimiter = delimComma): string =
+                   delimiter: Delimiter = delimComma,
+                   hasKey: bool = false): string =
   ## Format a TOON array header line.
   ## Examples:
   ##   formatHeader(3) -> "[3]:"
-  ##   formatHeader(2, key = "items") -> "items[2]:"
+  ##   formatHeader(2, key = "items", hasKey = true) -> "items[2]:"
   ##   formatHeader(2, fields = @["name", "age"]) -> "[2]{name,age}:"
   ##   formatHeader(2, fields = @["name", "age"], delimiter = delimPipe) ->
   ##     "[2]{name|age}:"
   ##   formatHeader(2, fields = @["first name"]) -> "[2]{\"first name\"}:"
   result = ""
-  if key.len > 0:
+  if hasKey:
     result.add(encodeKey(key))
   result.add("[" & $length & delimiterSymbol(delimiter) & "]")
   if fields.len > 0:
