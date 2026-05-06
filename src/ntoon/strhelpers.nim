@@ -86,9 +86,8 @@ proc needsQuoting*(s: string, activeDelimiter: Delimiter): bool =
   # Leading or trailing whitespace
   if s[0] == ' ' or s[^1] == ' ':
     return true
-  # Reserved words
-  let lower = s.toLowerAscii()
-  if lower == "true" or lower == "false" or lower == "null":
+  # Reserved words (case-sensitive per spec 7.2)
+  if s == "true" or s == "false" or s == "null":
     return true
   # Starts with hyphen/minus
   if s[0] == '-':
@@ -101,9 +100,9 @@ proc needsQuoting*(s: string, activeDelimiter: Delimiter): bool =
     if c in structuralChars:
       return true
   # Contains the active delimiter character
-  let delimChar = ($activeDelimiter)[0]
-  if delimChar in s:
-    return true
+  let dc = delimChar(activeDelimiter)
+  for c in s:
+    if c == dc: return true
   return false
 
 # ---------------------------------------------------------------------------
@@ -340,7 +339,7 @@ proc formatHeader*(length: int, key: string = "", fields: seq[string] = @[],
   result = ""
   if key.len > 0:
     result.add(encodeKey(key))
-  result.add("[" & $length & "]")
+  result.add("[" & $length & delimiterSymbol(delimiter) & "]")
   if fields.len > 0:
     let delimStr = $delimiter
     result.add("{")

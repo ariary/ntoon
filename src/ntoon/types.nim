@@ -7,17 +7,31 @@ type
     delimPipe = "|"
 
   EncodeOptions* = object
+    indent*: int
     delimiter*: Delimiter
-    strict*: bool
 
   DecodeOptions* = object
+    indent*: int
     strict*: bool
 
   ToonError* = object of CatchableError
 
-proc initEncodeOptions*(delimiter: Delimiter = delimComma,
-                        strict: bool = true): EncodeOptions =
-  EncodeOptions(delimiter: delimiter, strict: strict)
+proc defaultEncodeOptions*(): EncodeOptions =
+  EncodeOptions(indent: 2, delimiter: delimComma)
 
-proc initDecodeOptions*(strict: bool = true): DecodeOptions =
-  DecodeOptions(strict: strict)
+proc defaultDecodeOptions*(): DecodeOptions =
+  DecodeOptions(indent: 2, strict: true)
+
+proc delimiterSymbol*(d: Delimiter): string =
+  ## Returns the symbol placed inside brackets to declare this delimiter.
+  ## Comma is the default and has no symbol.
+  case d
+  of delimComma: ""
+  of delimTab: "\t"
+  of delimPipe: "|"
+
+proc delimChar*(d: Delimiter): char =
+  case d
+  of delimComma: ','
+  of delimTab: '\t'
+  of delimPipe: '|'

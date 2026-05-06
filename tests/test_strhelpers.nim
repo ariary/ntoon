@@ -141,14 +141,14 @@ suite "needsQuoting":
   test "null (reserved)":
     check needsQuoting("null", delimComma) == true
 
-  test "TRUE (case insensitive)":
-    check needsQuoting("TRUE", delimComma) == true
+  test "TRUE does not need quoting (case-sensitive per spec 7.2)":
+    check needsQuoting("TRUE", delimComma) == false
 
-  test "False (case insensitive)":
-    check needsQuoting("False", delimComma) == true
+  test "False does not need quoting (case-sensitive per spec 7.2)":
+    check needsQuoting("False", delimComma) == false
 
-  test "NULL (case insensitive)":
-    check needsQuoting("NULL", delimComma) == true
+  test "NULL does not need quoting (case-sensitive per spec 7.2)":
+    check needsQuoting("NULL", delimComma) == false
 
   test "starts with minus":
     check needsQuoting("-hello", delimComma) == true
@@ -429,11 +429,11 @@ suite "formatHeader":
 
   test "with pipe delimiter":
     check formatHeader(2, fields = @["name", "age"],
-                       delimiter = delimPipe) == "[2]{name|age}:"
+                       delimiter = delimPipe) == "[2|]{name|age}:"
 
   test "with tab delimiter":
     check formatHeader(2, fields = @["name", "age"],
-                       delimiter = delimTab) == "[2]{name\tage}:"
+                       delimiter = delimTab) == "[2\t]{name\tage}:"
 
   test "with quoted field names":
     check formatHeader(2, fields = @["first name", "age"]) ==
@@ -450,4 +450,4 @@ suite "formatHeader":
 
   test "key with pipe delimiter and fields":
     check formatHeader(2, key = "data", fields = @["a", "b"],
-                       delimiter = delimPipe) == "data[2]{a|b}:"
+                       delimiter = delimPipe) == "data[2|]{a|b}:"
